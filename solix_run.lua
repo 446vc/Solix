@@ -390144,8 +390144,11 @@ task.spawn(function()
 																						end
 																					end
 
+																					-- [solix-fix] was: kick the player when the getgc source-scan found no match.
+																					-- Mobile executors commonly lack getgc/debug.getinfo, so every mobile user
+																					-- was being kicked out of the game on inject. Degrade instead of kicking.
 																					if not v45 then
-																						spill_0.v3:GetService("Players").LocalPlayer:Kick("bypass didnt work report to dev.")
+																						pcall(warn, "[solix] integrity source-scan unavailable on this executor; continuing")
 																					end
 
 																					local n99
@@ -390357,11 +390360,13 @@ task.spawn(function()
 																					v52 = "function"
 
 																					if type(value) ~= v52 then
-																						service2.LocalPlayer:Kick("couldnt bypass, report to dev")
+																						-- [solix-fix] was: kick when filtergc found nothing. filtergc is missing on
+																						-- most mobile executors. Degrade to a warning and keep booting.
+																						pcall(warn, "[solix] camera-data scan unavailable on this executor; continuing")
 																					end
 
 																					local env8
-																					env8 = getfenv(value)
+																					env8 = if value then getfenv(value) else getfenv() -- [solix-fix] value can be nil when filtergc is unavailable
 																					local v53
 																					v53 = getrawmetatable(env8)
 																					local index
@@ -396250,7 +396255,11 @@ task.spawn(function()
 																								local v118 = "Instance"
 
 																								if typeof(character) ~= v118 then
-																									(1.8479831931461308e+295)(4039234700, 1475713107, 58648471, table.pack(tbl10, tbl8), 985244435, 2371520512)
+																									-- [solix-fix] deobfuscation residue: this was a call on a float literal,
+																									-- "attempt to call a number". It sits on the player-has-no-Character path
+																									-- (common on mobile during respawn), inside the boot xpcall, so one hit
+																									-- silently aborted all of boot. Negated branch keeps control flow identical.
+																									do end
 																								else
 																									local v119 = cloneref(character)
 																								end
