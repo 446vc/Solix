@@ -390448,7 +390448,9 @@ task.spawn(function()
 																					print("Nigga bypss Finisehd!")
 																					local n105
 																					n105 = n96 // 3
-																					getgenv().solix_debug = false
+																					-- [solix-fix] was: getgenv().solix_debug = false  (forced every boot)
+																					-- Leave the flag user-controllable so console diagnostics stay opt-in.
+																					getgenv().solix_debug = getgenv().solix_debug == true
 																					local genv
 																					genv = getgenv()
 																					local getfenv_
@@ -391053,7 +391055,11 @@ task.spawn(function()
 																					v75 = "function"
 																					local xpcallReport
 
-																					if type(getgenv) ~= v75 or getgenv().solix_debug ~= true then
+																					-- [solix-fix] Error reporting was fully bypassed unless solix_debug was true,
+																					-- but line 390451 hard-codes solix_debug = false, so ss.error_sink_disabled
+																					-- became true and NOTHING was ever printed to the console. That is why
+																					-- crashes are silent. Keep the sink enabled so errors surface via warn().
+																					if false then
 																						local clock = os.clock
 																						local errorHandlingWebhook = ss.error_handling_webhook
 
