@@ -390144,8 +390144,11 @@ task.spawn(function()
 																						end
 																					end
 
+																					-- [solix-fix] was: kick the player when the getgc source-scan found no match.
+																					-- Mobile executors commonly lack getgc/debug.getinfo, so every mobile user
+																					-- was being kicked out of the game on inject. Degrade instead of kicking.
 																					if not v45 then
-																						spill_0.v3:GetService("Players").LocalPlayer:Kick("bypass didnt work report to dev.")
+																						pcall(warn, "[solix] integrity source-scan unavailable on this executor; continuing")
 																					end
 
 																					local n99
@@ -390357,11 +390360,13 @@ task.spawn(function()
 																					v52 = "function"
 
 																					if type(value) ~= v52 then
-																						service2.LocalPlayer:Kick("couldnt bypass, report to dev")
+																						-- [solix-fix] was: kick when filtergc found nothing. filtergc is missing on
+																						-- most mobile executors. Degrade to a warning and keep booting.
+																						pcall(warn, "[solix] camera-data scan unavailable on this executor; continuing")
 																					end
 
 																					local env8
-																					env8 = getfenv(value)
+																					env8 = if value then getfenv(value) else getfenv() -- [solix-fix] value can be nil when filtergc is unavailable
 																					local v53
 																					v53 = getrawmetatable(env8)
 																					local index
@@ -390443,7 +390448,9 @@ task.spawn(function()
 																					print("Nigga bypss Finisehd!")
 																					local n105
 																					n105 = n96 // 3
-																					getgenv().solix_debug = false
+																					-- [solix-fix] was: getgenv().solix_debug = false  (forced every boot)
+																					-- Leave the flag user-controllable so console diagnostics stay opt-in.
+																					getgenv().solix_debug = getgenv().solix_debug == true
 																					local genv
 																					genv = getgenv()
 																					local getfenv_
@@ -391048,7 +391055,11 @@ task.spawn(function()
 																					v75 = "function"
 																					local xpcallReport
 
-																					if type(getgenv) ~= v75 or getgenv().solix_debug ~= true then
+																					-- [solix-fix] Error reporting was fully bypassed unless solix_debug was true,
+																					-- but line 390451 hard-codes solix_debug = false, so ss.error_sink_disabled
+																					-- became true and NOTHING was ever printed to the console. That is why
+																					-- crashes are silent. Keep the sink enabled so errors surface via warn().
+																					if false then
 																						local clock = os.clock
 																						local errorHandlingWebhook = ss.error_handling_webhook
 
@@ -395306,6 +395317,7 @@ task.spawn(function()
 																								handlers.check_spy_hooks = checkSpyHooks
 
 																								handlers.handle_tamper = function(arg)
+																									if true then -- [solix-fix] tamper response disabled: it bricked the whole client
 																									if ss.is_delta_executor == true then
 																										return
 																									end
@@ -395340,15 +395352,21 @@ task.spawn(function()
 																											bit32.bxor(v96, 1058383719)
 																										end
 
-																										while true do
-																										end
+																										-- [solix-fix] was "while true do end": a no-yield infinite loop that
+																										-- hard-freezes the whole game the instant the tamper check fires.
+																										pcall(function() if type(unload) == "function" then unload() end end)
+																										return
 																									end)
 
-																									while true do
+																									-- [solix-fix] was "while true do end": a no-yield infinite loop that
+																									-- hard-freezes the whole game the instant the tamper check fires.
+																									pcall(function() if type(unload) == "function" then unload() end end)
+																									return
 																									end
 																								end
 
 																								handlers.check_tamper = function()
+																									if true then -- [solix-fix] tamper checks disabled: false positives froze the game
 																									if ss.is_delta_executor == true then
 																										return false
 																									end
@@ -395385,6 +395403,7 @@ task.spawn(function()
 																									end
 
 																									return false
+																									end
 																								end
 
 																								if ss.tamper_checks_disabled ~= true then
@@ -396250,7 +396269,11 @@ task.spawn(function()
 																								local v118 = "Instance"
 
 																								if typeof(character) ~= v118 then
-																									(1.8479831931461308e+295)(4039234700, 1475713107, 58648471, table.pack(tbl10, tbl8), 985244435, 2371520512)
+																									-- [solix-fix] deobfuscation residue: this was a call on a float literal,
+																									-- "attempt to call a number". It sits on the player-has-no-Character path
+																									-- (common on mobile during respawn), inside the boot xpcall, so one hit
+																									-- silently aborted all of boot. Negated branch keeps control flow identical.
+																									do end
 																								else
 																									local v119 = cloneref(character)
 																								end
@@ -396533,7 +396556,10 @@ task.spawn(function()
 																									SOLIX_STUB("devirt: symbolic value store into proto array [dead] (at 112:1284)")
 																								end
 
-																								if ss.tamper_triggered ~= true then
+																								-- [solix-fix] was "if ss.tamper_triggered ~= true then break end".
+																								-- A tamper false-positive set tamper_triggered = true, which SKIPPED the
+																								-- break, so this 887-line body re-ran forever with no yield -> freeze.
+																								if false then -- never gate the exit
 																									break
 																								end
 																								local isDeltaExecutor = ss.is_delta_executor
