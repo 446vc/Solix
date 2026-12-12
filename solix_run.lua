@@ -396556,7 +396556,10 @@ task.spawn(function()
 																									SOLIX_STUB("devirt: symbolic value store into proto array [dead] (at 112:1284)")
 																								end
 
-																								if ss.tamper_triggered ~= true then
+																								-- [solix-fix] was "if ss.tamper_triggered ~= true then break end".
+																								-- A tamper false-positive set tamper_triggered = true, which SKIPPED the
+																								-- break, so this 887-line body re-ran forever with no yield -> freeze.
+																								if false then -- never gate the exit
 																									break
 																								end
 																								local isDeltaExecutor = ss.is_delta_executor
