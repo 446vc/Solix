@@ -55970,8 +55970,12 @@ task.spawn(function()
 																								A:DeferPreviewRefresh()
 																							end
 
-																							v44.ApplyTextureToRecord = function(A, A, u)
-																								if A then
+																							-- [solix-fix] Deobfuscation emitted BOTH parameters as "A" and used a
+																							-- single-variable loop, so the parts array was walked for its KEYS
+																							-- (numbers): the Instance guard never passed and TextureID was never
+																							-- written. Callers pass a parts array (see WrapController.ApplyWrap).
+																							v44.ApplyTextureToRecord = function(A, parts, u)
+																								if parts then
 																									if type(u) ~= "string" then
 																										return
 																									elseif u == "" then
@@ -55981,11 +55985,17 @@ task.spawn(function()
 																									return
 																								end
 
-																								for m in A, nil, nil do
-																									if typeof(m) == "Instance" then
-																										local A = "MeshPart"
+																								if typeof(parts) == "Instance" then
+																									parts = { parts }
+																								end
 
-																										if m:IsA(A) then
+																								if type(parts) ~= "table" then
+																									return
+																								end
+
+																								for _, m in next, parts, nil do
+																									if typeof(m) == "Instance" then
+																										if m:IsA("MeshPart") then
 																											if m.TextureID ~= u then
 																												m.TextureID = u
 																											end
@@ -110465,7 +110475,10 @@ task.spawn(function()
 
 																								local f, z = A._local_player and A._local_player.Character, A._workspace
 
-																								for D in v45, a, nil do
+																								-- [solix-fix] v45 is "next": the single-variable form yielded table KEYS, so the
+																								-- typeof == "Instance" guard below rejected every one and the function always
+																								-- returned false (No Burn effect could not be detected).
+																								for _, D in v45, a, nil do
 																									if v50(D) ~= "Instance" then
 																										continue
 																									end
