@@ -395317,6 +395317,7 @@ task.spawn(function()
 																								handlers.check_spy_hooks = checkSpyHooks
 
 																								handlers.handle_tamper = function(arg)
+																									if true then -- [solix-fix] tamper response disabled: it bricked the whole client
 																									if ss.is_delta_executor == true then
 																										return
 																									end
@@ -395351,15 +395352,21 @@ task.spawn(function()
 																											bit32.bxor(v96, 1058383719)
 																										end
 
-																										while true do
-																										end
+																										-- [solix-fix] was "while true do end": a no-yield infinite loop that
+																										-- hard-freezes the whole game the instant the tamper check fires.
+																										pcall(function() if type(unload) == "function" then unload() end end)
+																										return
 																									end)
 
-																									while true do
+																									-- [solix-fix] was "while true do end": a no-yield infinite loop that
+																									-- hard-freezes the whole game the instant the tamper check fires.
+																									pcall(function() if type(unload) == "function" then unload() end end)
+																									return
 																									end
 																								end
 
 																								handlers.check_tamper = function()
+																									if true then -- [solix-fix] tamper checks disabled: false positives froze the game
 																									if ss.is_delta_executor == true then
 																										return false
 																									end
@@ -395396,6 +395403,7 @@ task.spawn(function()
 																									end
 
 																									return false
+																									end
 																								end
 
 																								if ss.tamper_checks_disabled ~= true then
